@@ -42,7 +42,9 @@ CREATE TABLE reserva (
   criada_em TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (NOT isempty(periodo) AND lower_inf(periodo) = false AND upper_inf(periodo) = false),
   CONSTRAINT sem_conflito EXCLUDE USING gist
-    (sala_id WITH =, periodo WITH &&) WHERE (status = 'ATIVA')
+    (sala_id WITH =, periodo WITH &&) WHERE (status = 'ATIVA'),
+  CONSTRAINT usuario_sem_conflito EXCLUDE USING gist
+    (usuario_id WITH =, periodo WITH &&) WHERE (status = 'ATIVA')
 );
 
 CREATE TABLE log_reserva (
@@ -51,6 +53,6 @@ CREATE TABLE log_reserva (
   operacao TEXT NOT NULL,
   dados_antigos JSONB,
   dados_novos JSONB,
-  usuario_db TEXT NOT NULL DEFAULT current_user,
+  usuario_db TEXT NOT NULL DEFAULT session_user,
   ocorrido_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );

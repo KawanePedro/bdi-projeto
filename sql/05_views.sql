@@ -9,11 +9,11 @@
 --     próprias views, para o resultado não depender de quem consulta.
 --   * Horário de funcionamento: 08h às 22h = 14 horas por dia, todos os
 --     dias do mês.
---   * Taxa de ocupação = horas reservadas (ATIVAS) no mês
+--   * Taxa de ocupação = horas reservadas (ATIVAS e CONCLUIDAS) no mês
 --                        / (dias do mês * 14 horas) * 100
 --   * Uma reserva conta no mês em que COMEÇA (mesmo que termine no mês
 --     seguinte).
---   * v_agenda_dia mostra só reservas ATIVAS (canceladas liberam o horário).
+--   * v_agenda_dia mostra só reservas ATIVAS e CONCLUIDAS (canceladas liberam o horário).
 --     A coluna status foi mantida porque o app.py a consulta.
 --
 -- CONTRATO COM O app.py (nomes de colunas que o app espera)
@@ -44,7 +44,7 @@ SELECT
 FROM reserva r
 JOIN sala    s ON s.id = r.sala_id
 JOIN usuario u ON u.id = r.usuario_id
-WHERE r.status = 'ATIVA';
+WHERE r.status in ('ATIVA', 'CONCLUIDA');
 
 
 -- ---------------------------------------------------------------------
@@ -79,6 +79,7 @@ JOIN sala s ON s.id = r.sala_id;
 CREATE OR REPLACE FUNCTION taxa_ocupacao(p_sala_id INT, p_mes DATE)
 RETURNS NUMERIC
 LANGUAGE sql
+SECURITY DEFINER
 SET search_path = public
 STABLE
 AS $$
@@ -94,7 +95,7 @@ AS $$
   FROM mes m
   LEFT JOIN reserva r
          ON r.sala_id = p_sala_id
-        AND r.status  = 'ATIVA'
+        AND r.status in ('ATIVA', 'CONCLUIDA')
         AND (lower(r.periodo) AT TIME ZONE 'America/Fortaleza') >= m.inicio
         AND (lower(r.periodo) AT TIME ZONE 'America/Fortaleza') <  m.fim
   GROUP BY m.inicio, m.fim;
@@ -106,7 +107,7 @@ $$;
 --    Resumo por sala e mês. É uma "foto" dos dados: só se atualiza com
 --      REFRESH MATERIALIZED VIEW CONCURRENTLY mv_ocupacao_mensal;
 --    (atualizar sempre depois do seed e depois de cargas grandes).
---    Salas sem nenhuma reserva ativa no mês não aparecem na view.
+--    Salas sem nenhuma reserva ativa ou concluída no mês não aparecem na view.
 --    Uso: SELECT * FROM mv_ocupacao_mensal
 --         WHERE mes = '2026-12-01' ORDER BY taxa_ocupacao_pct DESC;
 -- ---------------------------------------------------------------------
@@ -119,7 +120,7 @@ WITH base AS (
     date_trunc('month', lower(r.periodo) AT TIME ZONE 'America/Fortaleza')::date AS mes,
     EXTRACT(EPOCH FROM (upper(r.periodo) - lower(r.periodo))) / 3600             AS horas
   FROM reserva r
-  WHERE r.status = 'ATIVA'
+  WHERE r.status in ('ATIVA', 'CONCLUIDA')
 )
 SELECT
   s.id                             AS sala_id,
