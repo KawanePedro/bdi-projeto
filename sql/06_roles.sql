@@ -42,6 +42,9 @@ REVOKE EXECUTE ON FUNCTION
   fn_valida_reserva()
 FROM PUBLIC;
 
+-- a procedure de manutenção é só do administrador
+REVOKE EXECUTE ON PROCEDURE finalizar_reservas_passadas() FROM PUBLIC;
+
 
 -- 4) Deixa a role conectar no banco e enxergar o schema public
 -- current_database() pega o nome do banco atual, então funciona mesmo
