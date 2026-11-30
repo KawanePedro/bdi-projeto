@@ -18,6 +18,7 @@ SET search_path = public
 AS $$
 DECLARE
   v_id INT;
+  v_constraint TEXT;
 BEGIN
   -- 1) o usuário existe?
   IF NOT EXISTS (SELECT 1 FROM usuario WHERE id = p_usuario_id) THEN
@@ -53,7 +54,12 @@ BEGIN
     RETURNING id INTO v_id;
   EXCEPTION
     WHEN exclusion_violation THEN
-      RAISE EXCEPTION 'Esta sala já está reservada nesse horário.';
+      GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+      IF v_constraint = 'usuario_sem_conflito' THEN
+        RAISE EXCEPTION 'Você já tem outra reserva nesse horário.';
+      ELSE
+        RAISE EXCEPTION 'Esta sala já está reservada nesse horário.';
+      END IF;
   END;
 
   RETURN v_id;
@@ -107,5 +113,40 @@ BEGIN
   UPDATE reserva
   SET status = 'CANCELADA'
   WHERE id = p_reserva_id;
+END;
+$$;
+
+-- =====================================================
+-- FINALIZAR RESERVAS PASSADAS (procedure de manutenção)
+-- Uso: CALL finalizar_reservas_passadas();
+--
+-- Nada no sistema muda uma reserva de ATIVA para CONCLUIDA
+-- sozinho: uma reserva de hoje às 10h continua ATIVA depois
+-- que termina. Esta procedure faz essa passagem para todas as
+-- reservas ativas que já terminaram. Quem roda é o
+-- administrador (postgres), por exemplo uma vez por dia.
+--
+-- Por que PROCEDURE e não FUNCTION? Procedure é chamada com
+-- CALL e serve para executar uma ação, sem devolver resultado
+-- numa consulta. Function é chamada dentro de um SELECT e
+-- devolve um valor (como criar_reserva devolve o id).
+--
+-- O UPDATE dispara a trigger de auditoria (grava 'UPDATE' no
+-- log). A trigger de validação ignora, porque o status novo
+-- não é ATIVA.
+-- =====================================================
+CREATE OR REPLACE PROCEDURE finalizar_reservas_passadas()
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_qtd INT;
+BEGIN
+  UPDATE reserva
+  SET status = 'CONCLUIDA'
+  WHERE status = 'ATIVA'
+    AND upper(periodo) <= now();
+
+  GET DIAGNOSTICS v_qtd = ROW_COUNT; 
+  RAISE NOTICE '% reserva(s) marcada(s) como CONCLUIDA.', v_qtd;
 END;
 $$;
