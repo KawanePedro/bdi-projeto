@@ -52,7 +52,7 @@ GROUP BY u.id, u.nome, u.tipo
 HAVING 100.0 * count(*) FILTER (WHERE r.status = 'CANCELADA') / count(*) >
        (SELECT 100.0 * count(*) FILTER (WHERE status = 'CANCELADA') / count(*)
         FROM reserva)
-   AND count(*) >= 20          -- ignora quem reservou muito pouco
+   AND count(*) >= 20          
 ORDER BY taxa_cancelamento_pct DESC
 LIMIT 10;
 
