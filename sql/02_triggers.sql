@@ -45,7 +45,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- Regra 1: duração máxima de 4 horas
+  -- Regra 1: duração máxima de 2 horas
   IF upper(NEW.periodo) - lower(NEW.periodo) > INTERVAL '2 hours' THEN
     RAISE EXCEPTION 'A duração máxima de uma reserva é de 2 horas.';
   END IF;

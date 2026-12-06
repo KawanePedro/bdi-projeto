@@ -1,5 +1,5 @@
 -- =====================================================================
--- 07_consultas_analiticas.sql — 5 consultas analíticas
+-- 08_consultas_analiticas.sql — 5 consultas analíticas
 --   psql -U postgres -h localhost -d reservas -f sql/07_consultas_analiticas.sql
 --
 -- "Reserva efetiva" = status ATIVA ou CONCLUIDA. As canceladas não
