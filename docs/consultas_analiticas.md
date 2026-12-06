@@ -1,9 +1,9 @@
 # Consultas analíticas
 
-O código das consultas está em [`sql/07_consultas_analiticas.sql`](../sql/07_consultas_analiticas.sql).
+O código das consultas está em [`sql/08_consultas_analiticas.sql`](../sql/08_consultas_analiticas.sql).
 
 ```bash
-psql -U postgres -h localhost -d reservas -P pager=off -f sql/07_consultas_analiticas.sql
+psql -U postgres -h localhost -d reservas -P pager=off -f sql/08_consultas_analiticas.sql
 ```
 
 Os resultados abaixo são de uma execução com o seed de cerca de 12 mil reservas. Como as datas do
