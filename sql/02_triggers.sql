@@ -1,6 +1,5 @@
--- =====================================================
 -- TRIGGER A: AUDITORIA
--- =====================================================
+
 CREATE OR REPLACE FUNCTION fn_auditoria_reserva()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -29,9 +28,8 @@ CREATE TRIGGER trg_auditoria_reserva
 AFTER INSERT OR UPDATE ON reserva
 FOR EACH ROW EXECUTE FUNCTION fn_auditoria_reserva();
 
--- =====================================================
 -- TRIGGER B: REGRAS DE NEGÓCIO
--- =====================================================
+
 CREATE OR REPLACE FUNCTION fn_valida_reserva()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -40,12 +38,12 @@ DECLARE
   v_capacidade INT;
   v_qtd_ativas INT;
 BEGIN
-  -- Reservas canceladas ou concluídas não precisam de validação
+-- Reservas canceladas ou concluídas não precisam de validação
   IF NEW.status <> 'ATIVA' THEN
     RETURN NEW;
   END IF;
 
-  -- Regra 1: duração máxima de 2 horas
+-- Regra 1: duração máxima de 2 horas
   IF upper(NEW.periodo) - lower(NEW.periodo) > INTERVAL '2 hours' THEN
     RAISE EXCEPTION 'A duração máxima de uma reserva é de 2 horas.';
   END IF;
