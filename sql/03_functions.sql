@@ -1,8 +1,6 @@
--- =====================================================
 -- CRIAR RESERVA
 -- Uso: SELECT criar_reserva(usuario, sala, inicio, fim, pessoas);
 -- Retorna o id da reserva criada.
--- =====================================================
 
 CREATE OR REPLACE FUNCTION criar_reserva(
   p_usuario_id  INT,
@@ -67,10 +65,9 @@ END;
 $$;
 
 
--- =====================================================
 -- CANCELAR RESERVA
 -- Uso: SELECT cancelar_reserva(reserva, usuario);
--- =====================================================
+
 CREATE OR REPLACE FUNCTION cancelar_reserva(
   p_reserva_id INT,
   p_usuario_id INT
@@ -116,25 +113,9 @@ BEGIN
 END;
 $$;
 
--- =====================================================
 -- FINALIZAR RESERVAS PASSADAS (procedure de manutenção)
 -- Uso: CALL finalizar_reservas_passadas();
---
--- Nada no sistema muda uma reserva de ATIVA para CONCLUIDA
--- sozinho: uma reserva de hoje às 10h continua ATIVA depois
--- que termina. Esta procedure faz essa passagem para todas as
--- reservas ativas que já terminaram. Quem roda é o
--- administrador (postgres), por exemplo uma vez por dia.
---
--- Por que PROCEDURE e não FUNCTION? Procedure é chamada com
--- CALL e serve para executar uma ação, sem devolver resultado
--- numa consulta. Function é chamada dentro de um SELECT e
--- devolve um valor (como criar_reserva devolve o id).
---
--- O UPDATE dispara a trigger de auditoria (grava 'UPDATE' no
--- log). A trigger de validação ignora, porque o status novo
--- não é ATIVA.
--- =====================================================
+
 CREATE OR REPLACE PROCEDURE finalizar_reservas_passadas()
 LANGUAGE plpgsql
 AS $$

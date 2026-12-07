@@ -1,18 +1,4 @@
--- =====================================================
 -- 06_roles.sql — Role da aplicação e permissões
---
--- A aplicação conecta como app_reservas, que só pode:
---   - EXECUTE nas functions (criar_reserva, cancelar_reserva,
---     taxa_ocupacao)
---   - SELECT nas views (v_agenda_dia, v_reservas_usuario,
---     mv_ocupacao_mensal)
--- e NÃO pode mexer em nenhuma tabela diretamente.
---
--- Por que a app consegue criar reserva sem permissão na tabela?
---   - as functions são SECURITY DEFINER: rodam com as permissões
---     de quem criou (postgres), não de quem chamou
---   - as views rodam com as permissões do dono da view
--- =====================================================
 
 
 -- 1) Cria a role (só se ainda não existir)
@@ -47,9 +33,6 @@ REVOKE EXECUTE ON PROCEDURE finalizar_reservas_passadas() FROM PUBLIC;
 
 
 -- 4) Deixa a role conectar no banco e enxergar o schema public
--- current_database() pega o nome do banco atual, então funciona mesmo
--- se alguém criar o banco com outro nome. O EXECUTE format(...) é
--- necessário porque o GRANT não aceita uma função no lugar do nome.
 DO $$
 BEGIN
   EXECUTE format('GRANT CONNECT ON DATABASE %I TO app_reservas', current_database());

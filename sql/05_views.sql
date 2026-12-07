@@ -1,35 +1,12 @@
--- =====================================================================
 -- 05_views.sql — Views, function taxa_ocupacao e materialized view
---
--- Rodar depois de 01_schema, 02_triggers, 03_functions e 04_seed:
 --   psql -U postgres -h localhost -d reservas -f sql/05_views.sql
---
--- DECISÕES DE PROJETO (valem para tudo neste arquivo)
---   * Fuso: America/Fortaleza (o mesmo do app.py). O fuso vai escrito nas
---     próprias views, para o resultado não depender de quem consulta.
---   * Horário de funcionamento: 08h às 22h = 14 horas por dia, todos os
---     dias do mês.
---   * Taxa de ocupação = horas reservadas (ATIVAS e CONCLUIDAS) no mês
---                        / (dias do mês * 14 horas) * 100
---   * Uma reserva conta no mês em que COMEÇA (mesmo que termine no mês
---     seguinte).
---   * v_agenda_dia mostra só reservas ATIVAS e CONCLUIDAS (canceladas liberam o horário).
---     A coluna status foi mantida porque o app.py a consulta.
---
--- CONTRATO COM O app.py (nomes de colunas que o app espera)
---   v_agenda_dia:       sala_id, dia, reserva_id, inicio, fim,
---                       responsavel, qtd_pessoas, status
---   mv_ocupacao_mensal: mes (DATE), sala, tipo, total_reservas,
---                       horas_reservadas, taxa_ocupacao_pct
--- =====================================================================
 
 
--- ---------------------------------------------------------------------
 -- 1) v_agenda_dia
---    Agenda de uma sala em um dia. Uso (o ORDER BY fica na consulta):
+--    Agenda de uma sala em um dia
 --    SELECT * FROM v_agenda_dia
 --    WHERE sala_id = 1 AND dia = '2026-12-12' ORDER BY inicio;
--- ---------------------------------------------------------------------
+
 CREATE OR REPLACE VIEW v_agenda_dia AS
 SELECT
   r.id                                                        AS reserva_id,
@@ -47,12 +24,11 @@ JOIN usuario u ON u.id = r.usuario_id
 WHERE r.status in ('ATIVA', 'CONCLUIDA');
 
 
--- ---------------------------------------------------------------------
 -- 2) v_reservas_usuario
 --    Todas as reservas de cada usuário (ativas, canceladas e concluídas).
 --    Uso: SELECT * FROM v_reservas_usuario
 --         WHERE usuario_id = 1 ORDER BY dia DESC, inicio;
--- ---------------------------------------------------------------------
+
 CREATE OR REPLACE VIEW v_reservas_usuario AS
 SELECT
   r.usuario_id,
@@ -69,13 +45,11 @@ FROM reserva r
 JOIN sala s ON s.id = r.sala_id;
 
 
--- ---------------------------------------------------------------------
 -- 3) taxa_ocupacao(sala, mes)
 --    Retorna o percentual de ocupação de uma sala em um mês.
---    p_mes pode ser qualquer data do mês desejado.
 --    Uso: SELECT taxa_ocupacao(1, '2026-12-01');
 --    Sala sem reservas no mês retorna 0.
--- ---------------------------------------------------------------------
+
 CREATE OR REPLACE FUNCTION taxa_ocupacao(p_sala_id INT, p_mes DATE)
 RETURNS NUMERIC
 LANGUAGE sql
@@ -102,15 +76,11 @@ AS $$
 $$;
 
 
--- ---------------------------------------------------------------------
 -- 4) mv_ocupacao_mensal
---    Resumo por sala e mês. É uma "foto" dos dados: só se atualiza com
---      REFRESH MATERIALIZED VIEW CONCURRENTLY mv_ocupacao_mensal;
---    (atualizar sempre depois do seed e depois de cargas grandes).
---    Salas sem nenhuma reserva ativa ou concluída no mês não aparecem na view.
+--    Resumo por sala e mês.
 --    Uso: SELECT * FROM mv_ocupacao_mensal
 --         WHERE mes = '2026-12-01' ORDER BY taxa_ocupacao_pct DESC;
--- ---------------------------------------------------------------------
+
 DROP MATERIALIZED VIEW IF EXISTS mv_ocupacao_mensal;
 
 CREATE MATERIALIZED VIEW mv_ocupacao_mensal AS
